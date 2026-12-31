@@ -77,6 +77,9 @@ public class MainActivity extends Activity {
     final Handler ui = new Handler(Looper.getMainLooper());
     Typeface fR, fS, fB, fX;
     Loader loader;
+    Updater updater;
+    Updater.Info update; boolean updateChecked;
+    LinearLayout updateBox;
     SharedPreferences prefs;
     FrameLayout root;
 
@@ -107,6 +110,7 @@ public class MainActivity extends Activity {
         w.setStatusBarColor(BG); w.setNavigationBarColor(BG);
         fR = font("Inter-Regular"); fS = font("Inter-SemiBold"); fB = font("Inter-Bold"); fX = font("Inter-ExtraBold");
         loader = new Loader(this);
+        updater = new Updater(this);
         prefs = getSharedPreferences("bs", MODE_PRIVATE);
         kept.addAll(prefs.getStringSet("kept", new HashSet<>()));
         String d = prefs.getString("del", "");
@@ -288,7 +292,7 @@ public class MainActivity extends Activity {
     void showChoose() {
         if (!loaded) { loadMedia(); return; }
         ScrollView sv = new ScrollView(this); sv.setFillViewport(true); sv.setVerticalScrollBarEnabled(false);
-        LinearLayout l = col(); l.setPadding(dp(22), dp(28), dp(22), dp(24));
+        LinearLayout l = col(); l.setPadding(dp(22), dp(28), dp(22), dp(8));
         sv.addView(l);
 
         LinearLayout head = row(); head.setGravity(Gravity.CENTER_VERTICAL);
@@ -301,14 +305,16 @@ public class MainActivity extends Activity {
             head.addView(dl);
         }
         l.addView(head);
+        updateBox = col();
+        l.addView(updateBox);
+        renderUpdate();
 
         // stats card
         LinearLayout card = row(); card.setBackground(acrylic(dp(22))); card.setPadding(dp(20), dp(18), dp(20), dp(18));
         card.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout a = col(); statCount = text("0", 32, TXT, fX); a.addView(statCount); a.addView(text("to swipe", 14, SUB, fR));
-        View div = new View(this); div.setBackgroundColor(STROKE);
-        LinearLayout b = col(); b.setGravity(Gravity.END); statSize = text("0", 32, TXT, fX); b.addView(statSize); b.addView(text("total size", 14, SUB, fR));
-        card.addView(a, new LinearLayout.LayoutParams(0, -2, 1)); card.addView(div, new LinearLayout.LayoutParams(dp(1), dp(46)));
+        LinearLayout b = col(); b.setPadding(dp(16), 0, 0, 0); statSize = text("0", 32, TXT, fX); b.addView(statSize); b.addView(text("total size", 14, SUB, fR));
+        card.addView(a, new LinearLayout.LayoutParams(0, -2, 1));
         card.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
         l.addView(card, lp(-1, -2, 0, dp(18), 0, 0));
 
@@ -329,11 +335,61 @@ public class MainActivity extends Activity {
             }));
             l.addView(r);
         }
-        View sp = new View(this); l.addView(sp, new LinearLayout.LayoutParams(-1, 0, 1));
+        final TextView ver = text("ByteSwipe " + updater.myName() + "  ·  Check for updates", 13, DIM, fS);
+        ver.setGravity(Gravity.CENTER); ver.setPadding(0, dp(22), 0, dp(6));
+        ver.setOnClickListener(v -> {
+            ver.setText("Checking…");
+            updater.check((info, err) -> {
+                updateChecked = true; update = info;
+                if (err != null) ver.setText(err);
+                else if (info == null) ver.setText("ByteSwipe " + updater.myName() + "  ·  You're up to date");
+                else { ver.setText("ByteSwipe " + updater.myName() + "  ·  Update available"); renderUpdate(); }
+            });
+        });
+        l.addView(ver);
+        if (!updateChecked) {
+            updateChecked = true;
+            updater.check((info, err) -> { if (info != null) { update = info; renderUpdate(); } });
+        }
+
+        // sticky bottom button, always reachable above the folder list
+        LinearLayout page = col();
+        page.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1));
+        FrameLayout barBox = new FrameLayout(this);
+        barBox.setPadding(dp(22), dp(12), dp(22), dp(22));
+        barBox.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x000B0D13, 0xF00B0D13, BG}));
         startBtn = primary("Start swiping", v -> startSession());
-        l.addView(startBtn, lp(-1, -2, 0, dp(22), 0, 0));
-        setScreen("choose", sv);
+        barBox.addView(startBtn, new FrameLayout.LayoutParams(-1, dp(60)));
+        page.addView(barBox, new LinearLayout.LayoutParams(-1, -2));
+        setScreen("choose", page);
         refreshChoose();
+    }
+
+    void renderUpdate() {
+        if (updateBox == null) return;
+        updateBox.removeAllViews();
+        if (update == null) return;
+        LinearLayout b = row(); b.setGravity(Gravity.CENTER_VERTICAL);
+        b.setBackground(pill(0x2E6C8CFF, 0x806C8CFF, dp(20)));
+        b.setPadding(dp(16), dp(12), dp(12), dp(12));
+        LinearLayout t = col();
+        t.addView(text("Update available · " + update.name, 15, TXT, fB));
+        final TextView sub = text(update.notes == null || update.notes.isEmpty() ? "Tap Update to install" : update.notes, 13, 0xFFB8C3E6, fR);
+        sub.setPadding(0, dp(3), 0, 0); sub.setMaxLines(2); sub.setEllipsize(TextUtils.TruncateAt.END);
+        t.addView(sub);
+        b.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        final TextView go = text("Update", 15, Color.WHITE, fB); go.setGravity(Gravity.CENTER);
+        go.setBackground(grad(dp(18))); go.setPadding(dp(16), 0, dp(16), 0);
+        b.addView(go, new LinearLayout.LayoutParams(-2, dp(40)));
+        go.setOnClickListener(v -> {
+            press(v);
+            go.setEnabled(false); go.setText("0%");
+            updater.install(update, new Updater.Progress() {
+                @Override public void onProgress(int pct) { go.setText(pct < 0 ? "…" : pct >= 100 ? "Installing" : pct + "%"); }
+                @Override public void onFailed(String msg) { go.setEnabled(true); go.setText("Retry"); sub.setText(msg); }
+            });
+        });
+        updateBox.addView(b, lp(-1, -2, 0, dp(16), 0, 0));
     }
 
     void refreshChoose() {

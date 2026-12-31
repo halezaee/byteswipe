@@ -17,6 +17,7 @@ Every photo **and** video on the phone, with the date, time, size, resolution, l
 - Kept items never come back, and your delete list is saved if the app closes
 - Fully native (no web view), with cards preloaded in the background for smooth swiping
 - Everything stays on the phone, nothing is uploaded
+- In-app updates: the app checks `version.json` and installs new releases in one tap
 
 ## Install
 Download `byteswipe.apk` from the latest release and open it on your Android phone (Android 8.0+).
