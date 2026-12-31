@@ -312,8 +312,8 @@ public class MainActivity extends Activity {
         // stats card
         LinearLayout card = row(); card.setBackground(acrylic(dp(22))); card.setPadding(dp(20), dp(18), dp(20), dp(18));
         card.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout a = col(); statCount = text("0", 32, TXT, fX); a.addView(statCount); a.addView(text("to swipe", 14, SUB, fR));
-        LinearLayout b = col(); b.setPadding(dp(16), 0, 0, 0); statSize = text("0", 32, TXT, fX); b.addView(statSize); b.addView(text("total size", 14, SUB, fR));
+        LinearLayout a = col(); statCount = text("0", 26, TXT, fX); fitOneLine(statCount); a.addView(statCount); a.addView(text("to swipe", 14, SUB, fR));
+        LinearLayout b = col(); b.setPadding(dp(16), 0, 0, 0); statSize = text("0", 26, TXT, fX); fitOneLine(statSize); b.addView(statSize); b.addView(text("total size", 14, SUB, fR));
         card.addView(a, new LinearLayout.LayoutParams(0, -2, 1));
         card.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
         l.addView(card, lp(-1, -2, 0, dp(18), 0, 0));
@@ -439,7 +439,7 @@ public class MainActivity extends Activity {
         List<Media> f = filtered(false);
         long sz = 0; for (Media m : f) sz += m.size;
         statCount.setText(fmtInt(f.size()));
-        statSize.setText(fmtSize(sz));
+        statSize.setText(fmtSizeExact(sz));
         startBtn.setEnabled(!f.isEmpty());
         startBtn.setAlpha(f.isEmpty() ? 0.4f : 1f);
     }
@@ -1099,6 +1099,17 @@ public class MainActivity extends Activity {
         double k = b / 1024.0; if (k < 1024) return String.format(Locale.ENGLISH, "%.0f KB", k);
         double m = k / 1024.0; if (m < 1024) return String.format(Locale.ENGLISH, m < 10 ? "%.1f MB" : "%.0f MB", m);
         return String.format(Locale.ENGLISH, "%.1f GB", m / 1024.0);
+    }
+
+    static String fmtSizeExact(long b) {
+        if (b < 1024L * 1024 * 1024) return fmtSize(b);
+        return String.format(Locale.ENGLISH, "%.2f GB", b / 1073741824.0);
+    }
+
+    void fitOneLine(TextView t) {
+        t.setSingleLine(true); t.setMaxLines(1);
+        t.setAutoSizeTextTypeUniformWithConfiguration(14, 26, 1, TypedValue.COMPLEX_UNIT_SP);
+        t.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(32)));
     }
 
     static String fmtInt(long n) { return String.format(Locale.ENGLISH, "%,d", n); }
