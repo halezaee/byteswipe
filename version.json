@@ -1,6 +1,6 @@
 {
-  "versionCode": 5,
-  "versionName": "1.1.0",
+  "versionCode": 6,
+  "versionName": "1.1.1",
   "apk": "https://github.com/halezaee/byteswipe/releases/latest/download/byteswipe.apk",
-  "notes": "New bento look, Undo + bin at the bottom, new icon"
+  "notes": "Bin button fixed: icon and label centred"
 }
