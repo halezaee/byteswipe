@@ -590,7 +590,7 @@ public class MainActivity extends Activity {
             progFill.requestLayout();
         });
         long sz = 0; for (String k : deleteOrder) { Media m = byKey.get(k); if (m != null) sz += m.size; }
-        delChip.setText(deleteOrder.isEmpty() ? "Bin" : fmtInt(deleteOrder.size()) + " · " + fmtSize(sz));
+        delChip.setText(deleteOrder.isEmpty() ? "Wipe" : fmtInt(deleteOrder.size()) + " · " + fmtSize(sz));
     }
 
     boolean animating = false;
