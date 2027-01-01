@@ -1,6 +1,6 @@
 {
-  "versionCode": 6,
-  "versionName": "1.1.1",
+  "versionCode": 7,
+  "versionName": "1.1.2",
   "apk": "https://github.com/halezaee/byteswipe/releases/latest/download/byteswipe.apk",
-  "notes": "Bin button fixed: icon and label centred"
+  "notes": "Empty bin button now says Wipe"
 }
