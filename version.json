@@ -1,6 +1,6 @@
 {
-  "versionCode": 4,
-  "versionName": "1.0.3",
+  "versionCode": 5,
+  "versionName": "1.1.0",
   "apk": "https://github.com/halezaee/byteswipe/releases/latest/download/byteswipe.apk",
-  "notes": "Total size now fits on one line"
+  "notes": "New bento look, Undo + bin at the bottom, new icon"
 }
