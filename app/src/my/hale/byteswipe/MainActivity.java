@@ -516,12 +516,16 @@ public class MainActivity extends Activity {
         LinearLayout btns = row(); btns.setGravity(Gravity.CENTER_VERTICAL);
         TextView und = button("Undo", SURF, TXT, v -> undo());
         btns.addView(und, lp(0, dp(58), 1, 0, 0, dp(5)));
-        delChip = button("", ACC, Color.WHITE, v -> showReview());
-        delChip.setTextSize(16);
-        BinIcon bi = new BinIcon(Color.WHITE); bi.setBounds(0, 0, dp(20), dp(20));
-        delChip.setCompoundDrawables(bi, null, null, null); delChip.setCompoundDrawablePadding(dp(10));
-        LinearLayout.LayoutParams dp2 = lp(0, dp(58), 1, 0, dp(5), 0);
-        btns.addView(delChip, dp2);
+        // bin: icon + label grouped and centred together
+        LinearLayout bin = row(); bin.setGravity(Gravity.CENTER);
+        bin.setBackground(pill(ACC, 0, dp(29)));
+        bin.setOnClickListener(v -> { press(v); showReview(); });
+        ImageView bi = new ImageView(this); bi.setImageDrawable(new BinIcon(Color.WHITE));
+        bin.addView(bi, new LinearLayout.LayoutParams(dp(20), dp(20)));
+        delChip = text("", 16, Color.WHITE, fX); delChip.setSingleLine(true);
+        delChip.setPadding(dp(10), 0, 0, 0);
+        bin.addView(delChip, new LinearLayout.LayoutParams(-2, -2));
+        btns.addView(bin, lp(0, dp(58), 1, 0, dp(5), 0));
         l.addView(btns, lp(-1, -2, 0, dp(16), 0, 0));
 
         setScreen("swipe", l);
@@ -586,7 +590,7 @@ public class MainActivity extends Activity {
             progFill.requestLayout();
         });
         long sz = 0; for (String k : deleteOrder) { Media m = byKey.get(k); if (m != null) sz += m.size; }
-        delChip.setText(fmtInt(deleteOrder.size()) + " · " + fmtSize(sz));
+        delChip.setText(deleteOrder.isEmpty() ? "Bin" : fmtInt(deleteOrder.size()) + " · " + fmtSize(sz));
     }
 
     boolean animating = false;
