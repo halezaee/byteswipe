@@ -67,8 +67,10 @@ import java.util.concurrent.Executors;
 public class MainActivity extends Activity {
 
     // ---- palette (dark, Fluent acrylic + Material shapes) ----
-    static final int BG = 0xFF0B0D13, SURF = 0x0FFFFFFF, STROKE = 0x18FFFFFF, TXT = 0xFFEEF1F7, SUB = 0xFF8A93A6,
-            DIM = 0xFF6E7689, ACC1 = 0xFF5B7CFF, ACC2 = 0xFF9B5CFF, ACC = 0xFF6C8CFF, KEEP = 0xFF3DDC84, DEL = 0xFFFF4D5E, DEL2 = 0xFFFF5C6C;
+    // bento: black canvas, black (#161616) and white cards, red-orange accent
+    static final int BG = 0xFF000000, SURF = 0xFF161616, STROKE = 0, TXT = 0xFFFFFFFF, SUB = 0xFF8A8A8A,
+            DIM = 0xFF666666, ACC1 = 0xFFE8472F, ACC2 = 0xFFE8472F, ACC = 0xFFE8472F, KEEP = 0xFF2FD37F, DEL = 0xFFE8472F, DEL2 = 0xFFE8472F,
+            INK = 0xFF111111, WHITE = 0xFFFFFFFF, PILL = 0xFF262626, LINE = 0xFF262626;
 
     static final int REQ_PERM = 1, REQ_DELETE = 2;
     static final int SORT_NEW = 0, SORT_OLD = 1, SORT_BIG = 2;
@@ -292,39 +294,50 @@ public class MainActivity extends Activity {
     void showChoose() {
         if (!loaded) { loadMedia(); return; }
         ScrollView sv = new ScrollView(this); sv.setFillViewport(true); sv.setVerticalScrollBarEnabled(false);
-        LinearLayout l = col(); l.setPadding(dp(22), dp(28), dp(22), dp(8));
+        LinearLayout l = col(); l.setPadding(dp(16), dp(22), dp(16), dp(8));
         sv.addView(l);
 
-        LinearLayout head = row(); head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView h = text("What to swipe?", 30, TXT, fX); h.setLetterSpacing(-0.01f);
+        LinearLayout head = row(); head.setGravity(Gravity.CENTER_VERTICAL); head.setPadding(dp(4), 0, 0, 0);
+        TextView h = text("ByteSwipe", 30, TXT, fX); h.setLetterSpacing(-0.03f);
         head.addView(h, new LinearLayout.LayoutParams(0, -2, 1));
         if (!deleteOrder.isEmpty()) {
-            TextView dl = chip("🗑  " + deleteOrder.size(), false, 0xFFFF8A96);
-            dl.setBackground(pill(0x1FFF5C6C, 0x59FF5C6C, dp(12)));
+            TextView dl = text(fmtInt(deleteOrder.size()), 14, TXT, fX); dl.setGravity(Gravity.CENTER);
+            dl.setMinWidth(dp(44)); dl.setPadding(dp(8), 0, dp(8), 0);
+            dl.setBackground(pill(0, ACC, dp(22), dp(3)));
             dl.setOnClickListener(v -> showReview());
-            head.addView(dl);
+            head.addView(dl, new LinearLayout.LayoutParams(-2, dp(44)));
         }
         l.addView(head);
         updateBox = col();
         l.addView(updateBox);
         renderUpdate();
 
-        // stats card
-        LinearLayout card = row(); card.setBackground(acrylic(dp(22))); card.setPadding(dp(20), dp(18), dp(20), dp(18));
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout a = col(); statCount = text("0", 26, TXT, fX); fitOneLine(statCount); a.addView(statCount); a.addView(text("to swipe", 14, SUB, fR));
-        LinearLayout b = col(); b.setPadding(dp(16), 0, 0, 0); statSize = text("0", 26, TXT, fX); fitOneLine(statSize); b.addView(statSize); b.addView(text("total size", 14, SUB, fR));
-        card.addView(a, new LinearLayout.LayoutParams(0, -2, 1));
-        card.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
-        l.addView(card, lp(-1, -2, 0, dp(18), 0, 0));
+        // stat bento: white "to swipe" + black "total size"
+        LinearLayout stats = row();
+        LinearLayout a = card(WHITE); a.addView(text("To swipe", 12, 0xFF777777, fS));
+        statCount = text("0", 34, INK, fX); statCount.setLetterSpacing(-0.04f); fitOneLine(statCount, 34);
+        a.addView(statCount, lp(-1, dp(42), 0, dp(22), 0, 0));
+        a.addView(text("photos + videos", 12, 0xFF777777, fS), lp(-2, -2, 0, dp(4), 0, 0));
+        LinearLayout b = card(SURF); b.addView(text("Total size", 12, SUB, fS));
+        statSize = text("0", 34, TXT, fX); statSize.setLetterSpacing(-0.04f); fitOneLine(statSize, 30);
+        b.addView(statSize, lp(-1, dp(42), 0, dp(22), 0, 0));
+        sizeBar = new FrameLayout(this); sizeBar.setBackground(pill(0xFF333333, 0, dp(3)));
+        sizeFill = new View(this); sizeFill.setBackground(pill(ACC, 0, dp(3)));
+        sizeBar.addView(sizeFill, new FrameLayout.LayoutParams(0, -1));
+        b.addView(sizeBar, lp(-1, dp(6), 0, dp(10), 0, 0));
+        stats.addView(a, lp(0, -1, 1, 0, 0, dp(5)));
+        stats.addView(b, lp(0, -1, 1, 0, dp(5), 0));
+        l.addView(stats, lp(-1, -2, 0, dp(14), 0, 0));
 
-        l.addView(label("Type"));
-        typeRow = row(); l.addView(typeRow);
-        l.addView(label("Sort"));
-        sortRow = row(); l.addView(sortRow);
-        l.addView(label("Folders"));
-        bucketBox = col(); bucketBox.setBackground(acrylic(dp(22))); bucketBox.setPadding(0, dp(4), 0, dp(4));
-        l.addView(bucketBox);
+        LinearLayout filt = card(SURF);
+        filt.addView(text("Type", 12, SUB, fS));
+        typeRow = row(); filt.addView(typeRow, lp(-1, -2, 0, dp(10), 0, 0));
+        filt.addView(text("Sort", 12, SUB, fS), lp(-2, -2, 0, dp(12), 0, 0));
+        sortRow = row(); filt.addView(sortRow, lp(-1, -2, 0, dp(10), 0, 0));
+        l.addView(filt, lp(-1, -2, 0, dp(10), 0, 0));
+
+        bucketBox = col(); bucketBox.setBackground(pill(SURF, 0, dp(26))); bucketBox.setPadding(dp(16), dp(4), dp(16), dp(4));
+        l.addView(bucketBox, lp(-1, -2, 0, dp(10), 0, 0));
 
         int reviewed = kept.size();
         if (reviewed > 0) {
@@ -352,17 +365,29 @@ public class MainActivity extends Activity {
             updater.check((info, err) -> { if (info != null) { update = info; renderUpdate(); } });
         }
 
-        // sticky bottom button, always reachable above the folder list
         LinearLayout page = col();
         page.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1));
         FrameLayout barBox = new FrameLayout(this);
-        barBox.setPadding(dp(22), dp(12), dp(22), dp(22));
-        barBox.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x000B0D13, 0xF00B0D13, BG}));
-        startBtn = primary("Start swiping", v -> startSession());
-        barBox.addView(startBtn, new FrameLayout.LayoutParams(-1, dp(60)));
+        barBox.setPadding(dp(16), dp(10), dp(16), dp(20));
+        barBox.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00000000, 0xF0000000, BG}));
+        startBtn = button("Start swiping  →", WHITE, INK, v -> startSession());
+        barBox.addView(startBtn, new FrameLayout.LayoutParams(-1, dp(58)));
         page.addView(barBox, new LinearLayout.LayoutParams(-1, -2));
         setScreen("choose", page);
         refreshChoose();
+    }
+
+    FrameLayout sizeBar; View sizeFill;
+
+    LinearLayout card(int fill) {
+        LinearLayout c = col(); c.setBackground(pill(fill, 0, dp(26))); c.setPadding(dp(16), dp(16), dp(16), dp(16)); return c;
+    }
+
+    TextView button(String s, int fill, int ink, View.OnClickListener l) {
+        TextView t = text(s, 17, ink, fX); t.setGravity(Gravity.CENTER);
+        t.setBackground(pill(fill, 0, dp(29)));
+        t.setOnClickListener(v -> { press(v); l.onClick(v); });
+        return t;
     }
 
     void renderUpdate() {
@@ -370,16 +395,17 @@ public class MainActivity extends Activity {
         updateBox.removeAllViews();
         if (update == null) return;
         LinearLayout b = row(); b.setGravity(Gravity.CENTER_VERTICAL);
-        b.setBackground(pill(0x2E6C8CFF, 0x806C8CFF, dp(20)));
-        b.setPadding(dp(16), dp(12), dp(12), dp(12));
+        b.setBackground(pill(ACC, 0, dp(26)));
+        b.setPadding(dp(16), dp(14), dp(12), dp(14));
         LinearLayout t = col();
-        t.addView(text("Update available · " + update.name, 15, TXT, fB));
-        final TextView sub = text(update.notes == null || update.notes.isEmpty() ? "Tap Update to install" : update.notes, 13, 0xFFB8C3E6, fR);
+        t.addView(text("Update available", 12, 0xDDFFFFFF, fS));
+        TextView un = text("ByteSwipe " + update.name, 17, Color.WHITE, fX); un.setPadding(0, dp(2), 0, 0); t.addView(un);
+        final TextView sub = text(update.notes == null || update.notes.isEmpty() ? "Tap Update to install" : update.notes, 12, 0xDDFFFFFF, fR);
         sub.setPadding(0, dp(3), 0, 0); sub.setMaxLines(2); sub.setEllipsize(TextUtils.TruncateAt.END);
         t.addView(sub);
         b.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-        final TextView go = text("Update", 15, Color.WHITE, fB); go.setGravity(Gravity.CENTER);
-        go.setBackground(grad(dp(18))); go.setPadding(dp(16), 0, dp(16), 0);
+        final TextView go = text("Update", 14, INK, fX); go.setGravity(Gravity.CENTER);
+        go.setBackground(pill(WHITE, 0, dp(20))); go.setPadding(dp(16), 0, dp(16), 0);
         b.addView(go, new LinearLayout.LayoutParams(-2, dp(40)));
         go.setOnClickListener(v -> {
             press(v);
@@ -389,7 +415,7 @@ public class MainActivity extends Activity {
                 @Override public void onFailed(String msg) { go.setEnabled(true); go.setText("Retry"); sub.setText(msg); }
             });
         });
-        updateBox.addView(b, lp(-1, -2, 0, dp(16), 0, 0));
+        updateBox.addView(b, lp(-1, -2, 0, dp(14), 0, 0));
     }
 
     void refreshChoose() {
@@ -425,29 +451,32 @@ public class MainActivity extends Activity {
         for (int i = 0; i < es.size(); i++) {
             final String name = es.get(i).getKey(); long[] v = es.get(i).getValue();
             boolean on = !offBuckets.contains(name);
-            LinearLayout r = row(); r.setGravity(Gravity.CENTER_VERTICAL); r.setPadding(dp(16), dp(13), dp(18), dp(13));
-            TextView box = text(on ? "✓" : "", 13, Color.WHITE, fB); box.setGravity(Gravity.CENTER);
-            box.setBackground(on ? grad(dp(7)) : pill(0, 0x40FFFFFF, dp(7)));
+            LinearLayout r = row(); r.setGravity(Gravity.CENTER_VERTICAL); r.setPadding(0, dp(13), 0, dp(13));
+            TextView box = text(on ? "✓" : "", 12, Color.WHITE, fX); box.setGravity(Gravity.CENTER);
+            box.setBackground(on ? pill(ACC, 0, dp(6)) : pill(0, 0xFF444444, dp(6), dp(2)));
             r.addView(box, new LinearLayout.LayoutParams(dp(22), dp(22)));
-            TextView n = text(name, 15, on ? TXT : DIM, fS); n.setPadding(dp(12), 0, dp(8), 0); n.setSingleLine(true); n.setEllipsize(TextUtils.TruncateAt.END);
+            TextView n = text(name, 15, on ? TXT : 0xFF777777, fS); n.setPadding(dp(12), 0, dp(8), 0); n.setSingleLine(true); n.setEllipsize(TextUtils.TruncateAt.END);
             r.addView(n, new LinearLayout.LayoutParams(0, -2, 1));
-            r.addView(text(fmtInt(v[0]) + " · " + fmtSize(v[1]), 14, SUB, fR));
+            r.addView(text(fmtInt(v[0]) + " · " + fmtSize(v[1]), 13, on ? SUB : DIM, fS));
             r.setOnClickListener(x -> { if (!offBuckets.remove(name)) offBuckets.add(name); refreshChoose(); });
-            if (i > 0) { View line = new View(this); line.setBackgroundColor(0x0FFFFFFF); bucketBox.addView(line, new LinearLayout.LayoutParams(-1, 1)); }
+            if (i > 0) { View line = new View(this); line.setBackgroundColor(LINE); bucketBox.addView(line, new LinearLayout.LayoutParams(-1, 1)); }
             bucketBox.addView(r);
         }
         List<Media> f = filtered(false);
         long sz = 0; for (Media m : f) sz += m.size;
         statCount.setText(fmtInt(f.size()));
         statSize.setText(fmtSizeExact(sz));
+        long allSz = 0; for (Media m : all) allSz += m.size;
+        final float frac = allSz == 0 ? 0 : Math.min(1f, sz / (float) allSz);
+        sizeBar.post(() -> { sizeFill.getLayoutParams().width = Math.max(frac > 0 ? dp(6) : 0, (int) (sizeBar.getWidth() * frac)); sizeFill.requestLayout(); });
         startBtn.setEnabled(!f.isEmpty());
         startBtn.setAlpha(f.isEmpty() ? 0.4f : 1f);
     }
 
     void addChoice(LinearLayout row, String label, boolean on, Runnable r) {
-        TextView c = chip(label, on, on ? 0xFFC9D4FF : TXT);
+        TextView c = chip(label, on, on ? INK : 0xFFDDDDDD);
         c.setOnClickListener(v -> r.run());
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, dp(38)); p.rightMargin = dp(8);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, dp(34)); p.rightMargin = dp(6);
         row.addView(c, p);
     }
 
@@ -465,36 +494,35 @@ public class MainActivity extends Activity {
     Card top, under;
 
     void showSwipe(boolean fresh) {
-        LinearLayout l = col(); l.setPadding(dp(18), dp(18), dp(18), dp(22));
-        // top bar
+        LinearLayout l = col(); l.setPadding(dp(16), dp(16), dp(16), dp(20));
         LinearLayout bar = row(); bar.setGravity(Gravity.CENTER_VERTICAL);
-        TextView back = text("‹", 30, TXT, fR); back.setPadding(dp(4), 0, dp(14), dp(4));
+        TextView back = text("‹", 32, TXT, fB); back.setPadding(dp(4), 0, dp(14), dp(4));
         back.setOnClickListener(v -> showChoose());
         bar.addView(back);
         LinearLayout pc = col();
-        progText = text("", 14, SUB, fS); pc.addView(progText);
-        progBar = new FrameLayout(this); progBar.setBackground(pill(0xFF1C2030, 0, dp(3)));
-        progFill = new View(this); progFill.setBackground(grad(dp(3)));
+        progText = text("", 17, TXT, fX); pc.addView(progText);
+        progBar = new FrameLayout(this); progBar.setBackground(pill(LINE, 0, dp(3)));
+        progFill = new View(this); progFill.setBackground(pill(ACC, 0, dp(3)));
         progBar.addView(progFill, new FrameLayout.LayoutParams(0, -1));
-        pc.addView(progBar, lp(dp(150), dp(5), 0, dp(7), 0, 0));
+        pc.addView(progBar, lp(-1, dp(6), 0, dp(8), 0, dp(4)));
         bar.addView(pc, new LinearLayout.LayoutParams(0, -2, 1));
-        delChip = chip("", false, 0xFFFF8A96);
-        delChip.setBackground(pill(0x1FFF5C6C, 0x59FF5C6C, dp(12)));
-        delChip.setOnClickListener(v -> showReview());
-        bar.addView(delChip, new LinearLayout.LayoutParams(-2, dp(38)));
         l.addView(bar);
 
         stack = new FrameLayout(this); stack.setClipChildren(false);
-        l.addView(stack, lp(-1, 0, 1, dp(18), 0, 0));
+        l.addView(stack, lp(-1, 0, 1, dp(16), 0, 0));
         ((LinearLayout.LayoutParams) stack.getLayoutParams()).weight = 1;
 
-        LinearLayout btns = row(); btns.setGravity(Gravity.CENTER);
-        btns.addView(roundBtn("✕", DEL2, dp(72), v -> fling(-1)));
-        btns.addView(space(dp(26)));
-        btns.addView(roundBtn("↶", 0xFFC5CBD8, dp(54), v -> undo()));
-        btns.addView(space(dp(26)));
-        btns.addView(roundBtn("✓", KEEP, dp(72), v -> fling(1)));
-        l.addView(btns, lp(-1, -2, 0, dp(20), 0, 0));
+        // bottom row: Undo (text) beside the bin
+        LinearLayout btns = row(); btns.setGravity(Gravity.CENTER_VERTICAL);
+        TextView und = button("Undo", SURF, TXT, v -> undo());
+        btns.addView(und, lp(0, dp(58), 1, 0, 0, dp(5)));
+        delChip = button("", ACC, Color.WHITE, v -> showReview());
+        delChip.setTextSize(16);
+        BinIcon bi = new BinIcon(Color.WHITE); bi.setBounds(0, 0, dp(20), dp(20));
+        delChip.setCompoundDrawables(bi, null, null, null); delChip.setCompoundDrawablePadding(dp(10));
+        LinearLayout.LayoutParams dp2 = lp(0, dp(58), 1, 0, dp(5), 0);
+        btns.addView(delChip, dp2);
+        l.addView(btns, lp(-1, -2, 0, dp(16), 0, 0));
 
         setScreen("swipe", l);
         l.setClipChildren(false);
@@ -503,6 +531,25 @@ public class MainActivity extends Activity {
         stack.addView(top.v, new FrameLayout.LayoutParams(-1, -1));
         bindCards();
         updateBar();
+    }
+
+    /** Stroked trash-bin glyph, drawn natively (no emoji). */
+    final class BinIcon extends Drawable {
+        final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        BinIcon(int c) { p.setColor(c); p.setStyle(android.graphics.Paint.Style.STROKE); p.setStrokeCap(android.graphics.Paint.Cap.ROUND); p.setStrokeJoin(android.graphics.Paint.Join.ROUND); }
+        @Override public void draw(android.graphics.Canvas c) {
+            android.graphics.Rect b = getBounds(); float s = b.width() / 24f;
+            p.setStrokeWidth(2.4f * s);
+            android.graphics.Path path = new android.graphics.Path();
+            path.moveTo(4, 7); path.lineTo(20, 7);
+            path.moveTo(9, 7); path.lineTo(9, 4); path.lineTo(15, 4); path.lineTo(15, 7);
+            path.moveTo(6, 7); path.lineTo(7, 20); path.lineTo(17, 20); path.lineTo(18, 7);
+            Matrix m = new Matrix(); m.setScale(s, s); m.postTranslate(b.left, b.top); path.transform(m);
+            c.drawPath(path, p);
+        }
+        @Override public void setAlpha(int a) { p.setAlpha(a); }
+        @Override public void setColorFilter(android.graphics.ColorFilter cf) { p.setColorFilter(cf); }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
     }
 
     void bindCards() {
@@ -529,12 +576,17 @@ public class MainActivity extends Activity {
     void updateBar() {
         if (progText == null) return;
         int n = pile.size();
-        progText.setText(fmtInt(Math.min(idx + 1, n)) + " / " + fmtInt(n));
-        int w = dp(150);
-        progFill.getLayoutParams().width = n == 0 ? 0 : Math.max(dp(6), (int) (w * (idx / (float) n)));
-        progFill.requestLayout();
+        android.text.SpannableString ps = new android.text.SpannableString(fmtInt(Math.min(idx + 1, n)) + " of " + fmtInt(n));
+        int cut = fmtInt(Math.min(idx + 1, n)).length();
+        ps.setSpan(new android.text.style.ForegroundColorSpan(0xFF777777), cut, ps.length(), 0);
+        progText.setText(ps);
+        progBar.post(() -> {
+            int w = progBar.getWidth();
+            progFill.getLayoutParams().width = n == 0 ? 0 : Math.max(dp(6), (int) (w * (idx / (float) n)));
+            progFill.requestLayout();
+        });
         long sz = 0; for (String k : deleteOrder) { Media m = byKey.get(k); if (m != null) sz += m.size; }
-        delChip.setText("🗑  " + fmtInt(deleteOrder.size()) + " · " + fmtSize(sz));
+        delChip.setText(fmtInt(deleteOrder.size()) + " · " + fmtSize(sz));
     }
 
     boolean animating = false;
@@ -605,10 +657,11 @@ public class MainActivity extends Activity {
         final ImageView img = new ImageView(MainActivity.this);
         final FrameLayout videoHost = new FrameLayout(MainActivity.this);
         final TextView stampKeep, stampDel, playChip, name, meta1, meta2;
+        final TextView[] keys = new TextView[6], vals = new TextView[6];
         Media m;
 
         Card() {
-            v.setBackground(round(0xFF151926, 0xFF10131C, dp(30)));
+            v.setBackground(pill(SURF, 0, dp(30)));
             v.setOutlineProvider(new ViewOutlineProvider() {
                 @Override public void getOutline(View view, Outline o) { o.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(30)); }
             });
@@ -617,13 +670,9 @@ public class MainActivity extends Activity {
             img.setScaleType(ImageView.ScaleType.FIT_CENTER);
             v.addView(img, new FrameLayout.LayoutParams(-1, -1));
             v.addView(videoHost, new FrameLayout.LayoutParams(-1, -1));
-            // bottom shade
-            View shade = new View(MainActivity.this);
-            shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00000000, 0x99000000}));
-            v.addView(shade, new FrameLayout.LayoutParams(-1, dp(200), Gravity.BOTTOM));
 
             playChip = chip("", false, TXT);
-            playChip.setBackground(pill(0x8C0A0C14, 0x26FFFFFF, dp(12)));
+            playChip.setBackground(pill(0xCC000000, 0, dp(17)));
             FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(-2, dp(34), Gravity.TOP | Gravity.START);
             pp.setMargins(dp(16), dp(16), 0, 0);
             v.addView(playChip, pp);
@@ -631,23 +680,35 @@ public class MainActivity extends Activity {
             stampKeep = stamp("KEEP", KEEP, -14, Gravity.TOP | Gravity.START);
             stampDel = stamp("DELETE", DEL2, 14, Gravity.TOP | Gravity.END);
 
+            // white info card: name + 3x2 grid (date, time, size / res, length, folder)
             LinearLayout info = col();
-            info.setBackground(pill(0x9E0A0C14, 0x1FFFFFFF, dp(18)));
-            info.setPadding(dp(16), dp(12), dp(16), dp(13));
-            name = text("", 16, TXT, fB); name.setSingleLine(true); name.setEllipsize(TextUtils.TruncateAt.MIDDLE);
-            meta1 = text("", 13, 0xFFC5CBD8, fS); meta1.setPadding(0, dp(5), 0, 0);
-            meta2 = text("", 13, 0xFF9AA3B5, fR); meta2.setPadding(0, dp(3), 0, 0);
-            meta1.setSingleLine(true); meta2.setSingleLine(true); meta2.setEllipsize(TextUtils.TruncateAt.END);
-            info.addView(name); info.addView(meta1); info.addView(meta2);
+            info.setBackground(pill(WHITE, 0, dp(22)));
+            info.setPadding(dp(16), dp(14), dp(16), dp(14));
+            info.setElevation(dp(4));
+            name = text("", 16, INK, fX); name.setSingleLine(true); name.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+            info.addView(name);
+            meta1 = null; meta2 = null;
+            for (int r = 0; r < 2; r++) {
+                LinearLayout rw = row();
+                for (int c = 0; c < 3; c++) {
+                    LinearLayout cell = col();
+                    TextView k = text("", 11, 0xFF888888, fS);
+                    TextView vv = text("", 13, INK, fB); vv.setSingleLine(true); vv.setEllipsize(TextUtils.TruncateAt.END); vv.setPadding(0, dp(2), dp(6), 0);
+                    cell.addView(k); cell.addView(vv);
+                    keys[r * 3 + c] = k; vals[r * 3 + c] = vv;
+                    rw.addView(cell, new LinearLayout.LayoutParams(0, -2, 1));
+                }
+                info.addView(rw, lp(-1, -2, 0, dp(10), 0, 0));
+            }
             FrameLayout.LayoutParams ip = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
-            ip.setMargins(dp(12), 0, dp(12), dp(12));
+            ip.setMargins(dp(10), 0, dp(10), dp(10));
             v.addView(info, ip);
         }
 
         TextView stamp(String s, int c, float rot, int grav) {
             TextView t = text(s, 30, c, fX);
             t.setPadding(dp(14), dp(2), dp(14), dp(4));
-            t.setBackground(pill(0x40000000, c, dp(12), dp(4)));
+            t.setBackground(pill(0x33000000, c, dp(12), dp(4)));
             t.setRotation(rot); t.setAlpha(0);
             FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(-2, -2, grav);
             p.setMargins(dp(26), dp(70), dp(26), 0);
@@ -664,12 +725,11 @@ public class MainActivity extends Activity {
             Date d = new Date(m.date);
             String date = m.date > 0 ? new SimpleDateFormat("d MMM yyyy", Locale.ENGLISH).format(d) : "No date";
             String time = m.date > 0 ? new SimpleDateFormat("h:mm a", Locale.ENGLISH).format(d) : "";
-            meta1.setText(date + (time.isEmpty() ? "" : "  ·  " + time) + "  ·  " + fmtSize(m.size));
-            StringBuilder sb = new StringBuilder();
-            if (m.w > 0 && m.h > 0) sb.append(m.w).append(" × ").append(m.h);
-            if (m.video && m.duration > 0) sb.append(sb.length() > 0 ? "  ·  " : "").append(fmtDur(m.duration));
-            sb.append(sb.length() > 0 ? "  ·  " : "").append(m.bucket);
-            meta2.setText(sb.toString());
+            String res = m.w > 0 && m.h > 0 ? m.w + "×" + m.h : "—";
+            String[] k = {"Date", "Time", "Size", "Resolution", m.video ? "Length" : "Type", "Folder"};
+            String[] vv = {date, time.isEmpty() ? "—" : time, fmtSize(m.size), res,
+                    m.video ? (m.duration > 0 ? fmtDur(m.duration) : "—") : "Photo", m.bucket == null ? "—" : m.bucket};
+            for (int i = 0; i < 6; i++) { keys[i].setText(k[i]); vals[i].setText(vv[i]); vals[i].setTextColor(i == 2 ? ACC : INK); }
             playChip.setVisibility(m.video ? View.VISIBLE : View.GONE);
             setPlayChip();
         }
@@ -800,23 +860,29 @@ public class MainActivity extends Activity {
         rescued.clear();
         reviewList = new ArrayList<>();
         for (String k : deleteOrder) { Media m = byKey.get(k); if (m != null) reviewList.add(m); }
-        FrameLayout f = new FrameLayout(this);
-        LinearLayout l = col(); l.setPadding(dp(18), dp(24), dp(18), 0);
+        LinearLayout l = col(); l.setPadding(dp(16), dp(20), dp(16), dp(20));
         LinearLayout head = row(); head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView back = text("‹", 30, TXT, fR); back.setPadding(dp(4), 0, dp(12), dp(4));
+        TextView back = text("‹", 32, TXT, fB); back.setPadding(dp(4), 0, dp(12), dp(4));
         back.setOnClickListener(v -> onBackPressed());
         head.addView(back);
-        head.addView(text("Delete list", 30, TXT, fX));
+        head.addView(text("Delete list", 28, TXT, fX));
         l.addView(head);
-        TextView sub = text(reviewList.isEmpty() ? "Nothing here yet. Swipe left on what you don't need."
-                : fmtInt(reviewList.size()) + " items · tap one to keep it instead", 15, SUB, fR);
-        sub.setPadding(dp(4), dp(4), 0, dp(14));
-        l.addView(sub);
+
+        LinearLayout stats = row();
+        LinearLayout a = card(ACC); a.addView(text("Items", 12, 0xDDFFFFFF, fS));
+        countText = text("0", 34, Color.WHITE, fX); fitOneLine(countText, 34); a.addView(countText, lp(-1, dp(42), 0, dp(18), 0, 0));
+        LinearLayout b = card(WHITE); b.addView(text("You'll free", 12, 0xFF777777, fS));
+        freeText = text("", 34, INK, fX); fitOneLine(freeText, 30); b.addView(freeText, lp(-1, dp(42), 0, dp(18), 0, 0));
+        stats.addView(a, lp(0, -2, 1, 0, 0, dp(5)));
+        stats.addView(b, lp(0, -2, 1, 0, dp(5), 0));
+        l.addView(stats, lp(-1, -2, 0, dp(14), 0, 0));
+
+        LinearLayout gridCard = col(); gridCard.setBackground(pill(SURF, 0, dp(26))); gridCard.setPadding(dp(10), dp(10), dp(10), dp(8));
         final GridView g = new GridView(this);
         g.setNumColumns(3); g.setHorizontalSpacing(dp(8)); g.setVerticalSpacing(dp(8));
         g.setStretchMode(GridView.STRETCH_COLUMN_WIDTH); g.setSelector(new GradientDrawable());
-        g.setClipToPadding(false); g.setPadding(0, 0, 0, dp(190)); g.setVerticalScrollBarEnabled(false);
-        final int tile = (screenW - dp(36) - dp(16)) / 3;
+        g.setVerticalScrollBarEnabled(false);
+        final int tile = (screenW - dp(32) - dp(20) - dp(16)) / 3;
         final BaseAdapter ad = new BaseAdapter() {
             @Override public int getCount() { return reviewList.size(); }
             @Override public Object getItem(int i) { return reviewList.get(i); }
@@ -835,44 +901,35 @@ public class MainActivity extends Activity {
             ((Tile) view).bind(m, rescued.contains(m.key()));
             updateReviewPanel();
         });
-        l.addView(g, new LinearLayout.LayoutParams(-1, 0, 1));
-        f.addView(l, new FrameLayout.LayoutParams(-1, -1));
+        gridCard.addView(g, new LinearLayout.LayoutParams(-1, 0, 1));
+        TextView hint = text(reviewList.isEmpty() ? "Nothing here yet. Swipe left on what you don't need." : "Tap a photo to keep it instead", 12, SUB, fS);
+        hint.setGravity(Gravity.CENTER); hint.setPadding(0, dp(8), 0, dp(2));
+        gridCard.addView(hint);
+        l.addView(gridCard, lp(-1, 0, 1, dp(10), 0, 0));
 
-        // bottom acrylic panel
-        LinearLayout panel = col();
-        panel.setBackground(pill(0xF0121420, 0x1FFFFFFF, dp(24)));
-        panel.setPadding(dp(16), dp(14), dp(16), dp(14));
-        panel.setElevation(dp(16));
-        LinearLayout fr = row(); fr.setGravity(Gravity.CENTER_VERTICAL);
-        fr.addView(text("Frees up", 14, 0xFF9AA3B5, fR), new LinearLayout.LayoutParams(0, -2, 1));
-        freeText = text("", 18, TXT, fX); fr.addView(freeText);
-        panel.addView(fr);
-        delBtn = text("", 17, Color.WHITE, fB); delBtn.setGravity(Gravity.CENTER);
-        delBtn.setBackground(pill(DEL, 0, dp(29)));
-        delBtn.setElevation(dp(6));
-        delBtn.setOnClickListener(v -> doDelete());
-        panel.addView(delBtn, lp(-1, dp(58), 0, dp(12), 0, 0));
-        TextView note = text(Build.VERSION.SDK_INT >= 30 ? "Goes to Trash · recoverable for 30 days" : "Deleted permanently from this phone", 12, DIM, fR);
-        note.setGravity(Gravity.CENTER); note.setPadding(0, dp(10), 0, 0);
-        panel.addView(note);
+        TextView note = text(Build.VERSION.SDK_INT >= 30 ? "Goes to Trash · recoverable for 30 days" : "Deleted permanently from this phone", 12, SUB, fS);
+        note.setGravity(Gravity.CENTER); note.setPadding(0, dp(12), 0, dp(10));
+        l.addView(note);
+        delBtn = button("", ACC, Color.WHITE, v -> doDelete());
+        l.addView(delBtn, new LinearLayout.LayoutParams(-1, dp(58)));
         if (idx < pile.size() && !pile.isEmpty()) {
-            TextView more = text("Keep swiping (" + fmtInt(pile.size() - idx) + " left)", 14, ACC, fS);
-            more.setGravity(Gravity.CENTER); more.setPadding(0, dp(10), 0, dp(2));
+            TextView more = text("Keep swiping (" + fmtInt(pile.size() - idx) + " left)", 14, TXT, fB);
+            more.setGravity(Gravity.CENTER); more.setPadding(0, dp(14), 0, dp(2));
             more.setOnClickListener(v -> showSwipe(false));
-            panel.addView(more);
+            l.addView(more);
         }
-        FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
-        pp.setMargins(dp(14), 0, dp(14), dp(18));
-        f.addView(panel, pp);
-        setScreen("review", f);
+        setScreen("review", l);
         updateReviewPanel();
     }
+
+    TextView countText;
 
     void updateReviewPanel() {
         long sz = 0; int n = 0;
         for (Media m : reviewList) if (!rescued.contains(m.key())) { sz += m.size; n++; }
         freeText.setText(fmtSize(sz));
-        delBtn.setText(n == 0 ? (reviewList.isEmpty() ? "Nothing to delete" : "Keep all") : "🗑  Delete " + fmtInt(n) + (n == 1 ? " item" : " items"));
+        countText.setText(fmtInt(n));
+        delBtn.setText(n == 0 ? (reviewList.isEmpty() ? "Nothing to delete" : "Keep all") : "Delete all " + fmtInt(n));
         delBtn.setAlpha(reviewList.isEmpty() ? 0.4f : 1f);
         delBtn.setEnabled(!reviewList.isEmpty());
     }
@@ -883,7 +940,7 @@ public class MainActivity extends Activity {
         Tile(int size) {
             super(MainActivity.this);
             setLayoutParams(new GridView.LayoutParams(-1, size));
-            setBackground(round(0xFF151926, 0xFF151926, dp(16)));
+            setBackground(pill(0xFF262626, 0, dp(16)));
             setOutlineProvider(new ViewOutlineProvider() {
                 @Override public void getOutline(View view, Outline o) { o.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(16)); }
             });
@@ -897,7 +954,7 @@ public class MainActivity extends Activity {
             LayoutParams lp = new LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START); lp.setMargins(dp(8), 0, 0, dp(6));
             addView(lab, lp);
             check = text("✓", 30, KEEP, fX); check.setGravity(Gravity.CENTER);
-            check.setBackground(pill(0xB30B0D13, KEEP, dp(16), dp(3)));
+            check.setBackground(pill(0xB3000000, KEEP, dp(16), dp(3)));
             addView(check, new LayoutParams(-1, -1));
         }
         void bind(Media m, boolean keep) {
@@ -965,7 +1022,7 @@ public class MainActivity extends Activity {
     void showDone(int n, long sz, boolean nothingToDelete) {
         LinearLayout l = col(); l.setPadding(dp(24), dp(40), dp(24), dp(28));
         LinearLayout mid = col(); mid.setGravity(Gravity.CENTER);
-        TextView ok = text("✓", 46, Color.WHITE, fX); ok.setGravity(Gravity.CENTER); ok.setBackground(grad(dp(48)));
+        TextView ok = text("✓", 46, Color.WHITE, fX); ok.setGravity(Gravity.CENTER); ok.setBackground(pill(ACC, 0, dp(48)));
         ok.setElevation(dp(12));
         mid.addView(ok, new LinearLayout.LayoutParams(dp(96), dp(96)));
         TextView big = text(nothingToDelete ? "All caught up" : fmtSize(sz), 44, TXT, fX); big.setPadding(0, dp(26), 0, 0);
@@ -973,12 +1030,13 @@ public class MainActivity extends Activity {
         TextView s = text(nothingToDelete ? "You kept everything in this pile." : (n == 0 ? "Nothing deleted. Everything was kept." : "freed up · " + fmtInt(n) + (n == 1 ? " item" : " items") + " deleted"), 16, SUB, fR);
         s.setGravity(Gravity.CENTER); s.setPadding(0, dp(8), 0, 0);
         mid.addView(s);
-        LinearLayout stats = row(); stats.setBackground(acrylic(dp(22))); stats.setPadding(dp(18), dp(16), dp(18), dp(16));
-        stats.addView(stat(fmtInt(kept.size()), "kept so far"), new LinearLayout.LayoutParams(0, -2, 1));
-        stats.addView(stat(fmtInt(filteredCountAll()), "left to swipe"), new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout stats = row();
+        LinearLayout s1 = card(WHITE); s1.addView(text("Kept so far", 12, 0xFF777777, fS)); TextView k1 = text(fmtInt(kept.size()), 30, INK, fX); fitOneLine(k1, 30); s1.addView(k1, lp(-1, dp(38), 0, dp(14), 0, 0));
+        LinearLayout s2 = card(SURF); s2.addView(text("Left to swipe", 12, SUB, fS)); TextView k2 = text(fmtInt(filteredCountAll()), 30, TXT, fX); fitOneLine(k2, 30); s2.addView(k2, lp(-1, dp(38), 0, dp(14), 0, 0));
+        stats.addView(s1, lp(0, -2, 1, 0, 0, dp(5))); stats.addView(s2, lp(0, -2, 1, 0, dp(5), 0));
         mid.addView(stats, lp(-1, -2, 0, dp(30), 0, 0));
         l.addView(mid, new LinearLayout.LayoutParams(-1, 0, 1));
-        l.addView(primary("Swipe more", v -> showChoose()));
+        l.addView(button("Swipe more  →", WHITE, INK, v -> showChoose()), new LinearLayout.LayoutParams(-1, dp(58)));
         setScreen("done", l);
         ok.setScaleX(0.4f); ok.setScaleY(0.4f);
         ok.animate().scaleX(1).scaleY(1).setDuration(380).setInterpolator(new OvershootInterpolator(2f)).start();
@@ -1023,8 +1081,9 @@ public class MainActivity extends Activity {
 
     TextView chip(String s, boolean on, int color) {
         TextView t = text(s, 14, color, fS); t.setGravity(Gravity.CENTER); t.setPadding(dp(14), 0, dp(14), 0);
-        t.setMinHeight(dp(38));
-        t.setBackground(on ? pill(0x386C8CFF, ACC, dp(12)) : pill(SURF, STROKE, dp(12)));
+        t.setTextSize(13); t.setTypeface(fB); t.setPadding(dp(13), 0, dp(13), 0);
+        t.setMinHeight(dp(34));
+        t.setBackground(on ? pill(WHITE, 0, dp(17)) : pill(PILL, 0, dp(17)));
         return t;
     }
 
@@ -1050,11 +1109,10 @@ public class MainActivity extends Activity {
     }
 
     View logo(int size) {
-        TextView t = text("→", size * 0.42f / getResources().getDisplayMetrics().density, Color.WHITE, fX);
-        t.setGravity(Gravity.CENTER); t.setBackground(grad(Math.round(size * 0.26f)));
-        t.setElevation(dp(14));
-        t.setLayoutParams(new LinearLayout.LayoutParams(size, size));
-        return t;
+        ImageView iv = new ImageView(this);
+        try { iv.setImageDrawable(getPackageManager().getApplicationIcon(getPackageName())); } catch (Throwable ignored) {}
+        iv.setLayoutParams(new LinearLayout.LayoutParams(size, size));
+        return iv;
     }
 
     GradientDrawable pill(int fill, int stroke, int radius) { return pill(fill, stroke, radius, dp(1)); }
@@ -1079,6 +1137,7 @@ public class MainActivity extends Activity {
 
     Drawable glow() {
         GradientDrawable base = new GradientDrawable(); base.setColor(BG);
+        if (BG == 0xFF000000) return base;
         GradientDrawable g1 = new GradientDrawable(); g1.setGradientType(GradientDrawable.RADIAL_GRADIENT);
         g1.setColors(new int[]{0x386C8CFF, 0x00000000}); g1.setGradientRadius(dp(380)); g1.setGradientCenter(0.15f, -0.05f);
         GradientDrawable g2 = new GradientDrawable(); g2.setGradientType(GradientDrawable.RADIAL_GRADIENT);
@@ -1106,10 +1165,9 @@ public class MainActivity extends Activity {
         return String.format(Locale.ENGLISH, "%.2f GB", b / 1073741824.0);
     }
 
-    void fitOneLine(TextView t) {
+    void fitOneLine(TextView t, int max) {
         t.setSingleLine(true); t.setMaxLines(1);
-        t.setAutoSizeTextTypeUniformWithConfiguration(14, 26, 1, TypedValue.COMPLEX_UNIT_SP);
-        t.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(32)));
+        t.setAutoSizeTextTypeUniformWithConfiguration(14, max, 1, TypedValue.COMPLEX_UNIT_SP);
     }
 
     static String fmtInt(long n) { return String.format(Locale.ENGLISH, "%,d", n); }
